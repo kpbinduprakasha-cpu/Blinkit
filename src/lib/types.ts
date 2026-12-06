@@ -10,6 +10,15 @@ export interface Store {
   distance_m: number;
 }
 
+export interface Category {
+  id: number;
+  parent_id: number | null;
+  name: string;
+  slug: string;
+  emoji: string;
+  sort: number;
+}
+
 export interface DeliveryLocation {
   label: string;
   lat: number;
@@ -24,6 +33,8 @@ export interface ProductCard {
   variantId: number;
   name: string;
   brand: string;
+  imageUrl?: string | null;
+  imageCredit?: import("./product-images").ProductImageCredit | null;
   unit: string;
   emoji: string;
   price: number;

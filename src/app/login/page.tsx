@@ -1,6 +1,8 @@
 "use client";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
+import { useApp } from "@/components/providers";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 
 export default function LoginPage() {
@@ -13,6 +15,7 @@ export default function LoginPage() {
 
 function Login() {
   const router = useRouter();
+  const { demoMode } = useApp();
   const next = useSearchParams().get("next") ?? "/";
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -39,6 +42,20 @@ function Login() {
     if (error) return setError(error.message);
     router.replace(next);
     router.refresh();
+  }
+
+  if (demoMode) {
+    return (
+      <div className="mx-auto max-w-sm py-12">
+        <h1 className="mb-2 text-2xl font-bold">Sign-in unavailable in local demo</h1>
+        <p className="mb-6 text-sm text-zinc-600">
+          Add your Supabase URL and public key to <code>.env.local</code>, then restart the app to enable email sign-in.
+        </p>
+        <Link href="/" className="inline-flex h-12 items-center rounded-lg bg-brand px-5 font-semibold text-white">
+          Back to shop
+        </Link>
+      </div>
+    );
   }
 
   return (

@@ -1,9 +1,23 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { LOCATION_COOKIE } from "./config";
+import {
+  getDemoCardsForProducts,
+  getDemoCategories,
+  getDemoCategoryProducts,
+  getDemoProduct,
+  getDemoRailProducts,
+  getDemoStock,
+  getDemoStore,
+  resolveDemoLocation,
+  searchDemoProducts,
+  suggestDemoProducts,
+} from "./demo";
 import { DEFAULT_RULES, estimateEta, priceCart, type StockInfo } from "./pricing";
+import { productImageCredit, productImagePath } from "./product-images";
+import { isSupabaseConfigured } from "./supabase/env";
 import { supabaseServer } from "./supabase/server";
-import type { CartLine, DeliveryLocation, PricedCart, PricingRules, ProductCard, Store } from "./types";
+import type { CartLine, Category, DeliveryLocation, PricedCart, PricingRules, ProductCard, Store } from "./types";
 
 
 export async function getLocation(): Promise<DeliveryLocation | null> {
@@ -17,6 +31,7 @@ export async function getLocation(): Promise<DeliveryLocation | null> {
 }
 
 export async function resolveLocation(lat: number, lng: number) {
+  if (!isSupabaseConfigured()) return resolveDemoLocation(lat, lng);
   const sb = await supabaseServer();
   const { data, error } = await sb.rpc("resolve_stores", { p_lat: lat, p_lng: lng });
   if (error) throw error;
@@ -31,28 +46,22 @@ export async function resolveLocation(lat: number, lng: number) {
 }
 
 export async function getStore(storeId: number) {
+  if (!isSupabaseConfigured()) return getDemoStore(storeId);
   const sb = await supabaseServer();
   const { data } = await sb.from("stores").select("id,name,type,prep_minutes,stress_level,is_disrupted").eq("id", storeId).single();
   return data;
 }
 
 export async function getRules(): Promise<PricingRules> {
+  if (!isSupabaseConfigured()) return DEFAULT_RULES;
   const sb = await supabaseServer();
   const { data } = await sb.from("pricing_rules").select("rules").eq("id", 1).maybeSingle();
   return (data?.rules as PricingRules) ?? DEFAULT_RULES;
 }
 
 
-export interface Category {
-  id: number;
-  parent_id: number | null;
-  name: string;
-  slug: string;
-  emoji: string;
-  sort: number;
-}
-
 export async function getCategories(): Promise<{ top: Category[]; children: Map<number, Category[]> }> {
+  if (!isSupabaseConfigured()) return getDemoCategories();
   const sb = await supabaseServer();
   const { data } = await sb.from("categories").select("*").order("sort");
   const all = (data ?? []) as Category[];
@@ -88,6 +97,8 @@ function toCard(r: InvRow): ProductCard {
     variantId: v.id,
     name: v.products.name,
     brand: v.products.brand,
+    imageUrl: productImagePath(v.products.name),
+    imageCredit: productImageCredit(v.products.name),
     unit: v.unit_label,
     emoji: v.products.emoji,
     price: Number(r.price),
@@ -112,6 +123,7 @@ function onePerProduct(cards: ProductCard[]): ProductCard[] {
 /** Priced cards for given products at one store, in the order of `productIds`. */
 export async function cardsForProducts(storeId: number, productIds: number[]): Promise<ProductCard[]> {
   if (productIds.length === 0) return [];
+  if (!isSupabaseConfigured()) return getDemoCardsForProducts(productIds);
   const sb = await supabaseServer();
   const { data, error } = await sb.from("inventory").select(INV_SELECT).eq("store_id", storeId).in("variants.product_id", productIds);
   if (error) throw error;
@@ -121,6 +133,7 @@ export async function cardsForProducts(storeId: number, productIds: number[]): P
 }
 
 export async function categoryProducts(storeId: number, categoryId: number): Promise<ProductCard[]> {
+  if (!isSupabaseConfigured()) return getDemoCategoryProducts(categoryId);
   const sb = await supabaseServer();
   const { data, error } = await sb
     .from("inventory")
@@ -134,6 +147,7 @@ export async function categoryProducts(storeId: number, categoryId: number): Pro
 }
 
 export async function railProducts(storeId: number, categoryIds: number[], limit = 12): Promise<ProductCard[]> {
+  if (!isSupabaseConfigured()) return getDemoRailProducts(categoryIds, limit);
   const sb = await supabaseServer();
   const { data, error } = await sb
     .from("inventory")
@@ -147,6 +161,7 @@ export async function railProducts(storeId: number, categoryIds: number[], limit
 }
 
 export async function getProduct(storeId: number | null, productId: number) {
+  if (!isSupabaseConfigured()) return getDemoProduct(productId);
   const sb = await supabaseServer();
   const { data: product } = await sb
     .from("products")
@@ -160,7 +175,15 @@ export async function getProduct(storeId: number | null, productId: number) {
     variants = ((data ?? []) as unknown as InvRow[]).map(toCard).sort((a, b) => a.price - b.price);
   }
   const { data: cat } = await sb.from("categories").select("id,name,slug,parent_id").eq("id", product.category_id).single();
-  return { product, variants, category: cat };
+  return {
+    product: {
+      ...product,
+      imageUrl: productImagePath(product.name),
+      imageCredit: productImageCredit(product.name),
+    },
+    variants,
+    category: cat,
+  };
 }
 
 export async function similarProducts(storeId: number, categoryId: number, excludeId: number, limit = 8) {
@@ -169,6 +192,7 @@ export async function similarProducts(storeId: number, categoryId: number, exclu
 }
 
 export async function keywordSearch(storeId: number, q: string, offset = 0, limit = 24) {
+  if (!isSupabaseConfigured()) return searchDemoProducts(q, offset, limit);
   const sb = await supabaseServer();
   const { data, error } = await sb.rpc("search_products", { p_store: storeId, p_query: q, p_limit: limit, p_offset: offset });
   if (error) throw error;
@@ -177,6 +201,7 @@ export async function keywordSearch(storeId: number, q: string, offset = 0, limi
 }
 
 export async function suggest(q: string) {
+  if (!isSupabaseConfigured()) return suggestDemoProducts(q);
   const sb = await supabaseServer();
   const { data } = await sb.rpc("suggest_products", { p_query: q, p_limit: 6 });
   return ((data ?? []) as { name: string }[]).map((r) => r.name);
@@ -186,6 +211,7 @@ export async function suggest(q: string) {
 export async function stockFor(storeId: number, variantIds: number[]): Promise<Map<number, StockInfo>> {
   const map = new Map<number, StockInfo>();
   if (variantIds.length === 0) return map;
+  if (!isSupabaseConfigured()) return getDemoStock(variantIds);
   const sb = await supabaseServer();
   const { data, error } = await sb.from("inventory").select(INV_SELECT).eq("store_id", storeId).in("variant_id", variantIds);
   if (error) throw error;

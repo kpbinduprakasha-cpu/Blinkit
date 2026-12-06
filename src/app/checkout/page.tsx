@@ -20,7 +20,7 @@ const METHODS = ["UPI", "Card", "Netbanking", "Cash"] as const;
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { userEmail, setLocation } = useApp();
+  const { userEmail, setLocation, demoMode } = useApp();
   const cart = useCart();
   const [addresses, setAddresses] = useState<Address[] | null>(null);
   const [addressId, setAddressId] = useState<number | null>(null);
@@ -38,6 +38,15 @@ export default function CheckoutPage() {
       .then((d) => setAddresses(d.addresses ?? []));
   }, [userEmail]);
 
+  if (demoMode)
+    return (
+      <Centered>
+        <p>Checkout requires a Supabase project. Your local demo cart is still available.</p>
+        <Link href="/" className="rounded-lg bg-brand px-5 py-3 font-semibold text-white">
+          Continue shopping
+        </Link>
+      </Centered>
+    );
   if (!userEmail)
     return (
       <Centered>

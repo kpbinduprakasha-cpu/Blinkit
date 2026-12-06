@@ -2,6 +2,7 @@
 import Link from "next/link";
 import type { ProductCard as Card } from "@/lib/types";
 import { rupees, useCart } from "./providers";
+import { ProductArtwork } from "./product-artwork";
 
 export function AddButton({ card, size = "md" }: { card: Card; size?: "md" | "lg" }) {
   const { qtyOf, setQty } = useCart();
@@ -40,7 +41,14 @@ export function ProductTile({ card }: { card: Card }) {
   return (
     <Link href={`/p/${card.productId}`} className="group relative flex flex-col rounded-xl border border-zinc-200 bg-white p-3 transition hover:shadow-md">
       {off > 0 && <span className="absolute left-2 top-2 rounded-md bg-accent px-1.5 py-0.5 text-[10px] font-bold text-white">{off}% OFF</span>}
-      <div className={`mb-2 flex aspect-square items-center justify-center rounded-lg bg-zinc-50 text-5xl ${card.stock <= 0 ? "opacity-40 grayscale" : ""}`}>{card.emoji}</div>
+      <ProductArtwork
+        name={card.name}
+        brand={card.brand}
+        emoji={card.emoji}
+        imageUrl={card.imageUrl}
+        imageCredit={card.imageCredit}
+        className={`mb-2 aspect-square rounded-lg ${card.stock <= 0 ? "opacity-40 grayscale" : ""}`}
+      />
       <p className="text-[11px] text-zinc-500">{card.brand}</p>
       <p className="line-clamp-2 min-h-10 text-sm font-medium leading-5 text-zinc-900">{card.name}</p>
       <p className="mb-2 text-xs text-zinc-500">{card.unit}</p>

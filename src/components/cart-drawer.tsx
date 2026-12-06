@@ -11,7 +11,7 @@ interface Substitute {
 }
 
 export function CartDrawer() {
-  const { panel, openPanel, location } = useApp();
+  const { panel, openPanel, location, demoMode } = useApp();
   const cart = useCart();
   const router = useRouter();
   const [priced, setPriced] = useState<PricedCart | null>(null);
@@ -66,7 +66,7 @@ export function CartDrawer() {
       onClose={() => openPanel(null)}
       title="My Cart"
       footer={
-        bill && bill.lines.length > 0 ? (
+        bill && bill.lines.length > 0 && !demoMode ? (
           <button
             onClick={() => {
               openPanel(null);
@@ -89,6 +89,7 @@ export function CartDrawer() {
         <Empty text="Your cart is empty." action={{ label: "Start shopping", onClick: () => openPanel(null) }} />
       ) : (
         <div className="space-y-3 p-3">
+          {demoMode && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Cart pricing works in local demo mode. Configure Supabase to continue to checkout.</p>}
           <section className="rounded-xl bg-white p-4">
             <p className="font-bold">⏱ Delivery in {location.etaMinutes ?? "—"} minutes</p>
             <p className="mb-3 text-sm text-zinc-500">Shipment of {cart.count} item{cart.count > 1 ? "s" : ""}</p>

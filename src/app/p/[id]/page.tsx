@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AddButton, ProductRail } from "@/components/product";
+import { ProductArtwork } from "@/components/product-artwork";
 import { getCategories, getLocation, getProduct, similarProducts } from "@/lib/catalog";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +20,15 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   return (
     <div className="space-y-10">
       <div className="grid gap-8 md:grid-cols-2">
-        <div className="flex aspect-square items-center justify-center rounded-2xl border border-zinc-200 bg-white text-[10rem]">{product.emoji}</div>
+        <ProductArtwork
+          name={product.name}
+          brand={product.brand}
+          emoji={product.emoji}
+          imageUrl={product.imageUrl}
+          imageCredit={product.imageCredit}
+          creditLinks
+          className="aspect-square rounded-2xl border border-zinc-200"
+        />
         <div>
           <nav className="mb-3 text-sm text-zinc-500">
             <Link href="/">Home</Link> / {parent && <Link href={`/cn/${parent.slug}/${category?.id}`}>{category?.name}</Link>} / {product.name}

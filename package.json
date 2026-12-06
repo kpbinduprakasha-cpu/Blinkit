@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "db:seed": "tsx scripts/seed.ts",
     "db:seed:fast": "tsx scripts/seed.ts --no-embeddings",
-    "check:setup": "tsx scripts/check-setup.ts"
+    "check:setup": "tsx scripts/check-setup.ts",
+    "images:fetch": "tsx scripts/fetch-product-images.ts"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",
